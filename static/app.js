@@ -1,36 +1,17 @@
-const $ = id => document.getElementById(id);
-let analyzedUrl = "";
-$("format").addEventListener("change", () => {
-  $("quality-wrap").classList.toggle("hidden", $("format").value !== "mp4");
-});
-function message(text, error=false){$("message").textContent=text;$("message").classList.toggle("error",error);}
-$("analyze").addEventListener("click", async () => {
-  const url=$("url").value.trim();
-  if(!url){message("Paste a URL first.",true);return;}
-  $("analyze").disabled=true;$("download").disabled=true;$("preview").classList.add("hidden");$("result").classList.add("hidden");message("Analyzing…");
-  try{
-    const r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||"Analysis failed.");
-    analyzedUrl=url;$("media-title").textContent=d.title;$("media-uploader").textContent=d.uploader;$("media-source").textContent=d.extractor;
-    if(d.thumbnail){$("thumbnail").src=d.thumbnail;$("thumbnail").classList.remove("hidden");}else{$("thumbnail").classList.add("hidden");}
-    $("preview").classList.remove("hidden");$("download").disabled=false;message("Ready. Choose a format and quality.");
-  }catch(e){message(e.message,true);}
-  finally{$("analyze").disabled=false;}
-});
-$("download").addEventListener("click",async()=>{
-  $("download").disabled=true;$("result").classList.add("hidden");message("Preparing your file…");
-  try{
-    const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:analyzedUrl,kind:$("format").value,quality:$("quality").value})});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not start download.");
-    const id=d.job_id;
-    const poll=async()=>{
-      const sr=await fetch("/api/status/"+id);const s=await sr.json();
-      if(s.status==="working"){message(s.message||"Processing…");setTimeout(poll,1500);return;}
-      if(s.status==="error")throw new Error(s.message||"Processing failed.");
-      $("result").innerHTML=`Ready: <a href="/api/file/${encodeURIComponent(s.filename)}">Download ${escapeHtml(s.filename)}</a>`;
-      $("result").classList.remove("hidden");message("Your file is ready.");$("download").disabled=false;
-    };
-    await poll();
-  }catch(e){message(e.message,true);$("download").disabled=false;}
-});
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const $=id=>document.getElementById(id);let analyzedUrl="",isPlaylist=false,playlistItems=[];
+function msg(id,t,err=false){$(id).textContent=t;$(id).classList.toggle("error",err)}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.tabpage").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");if(b.dataset.tab==="queueTab")loadQueue();if(b.dataset.tab==="historyTab")loadHistory()});
+$("format").onchange=()=>$("quality-wrap").classList.toggle("hidden",$("format").value!=="mp4");
+$("analyze").onclick=async()=>{let url=$("url").value.trim();if(!url)return msg("message","Paste a URL first.",true);$("analyze").disabled=true;$("download").disabled=true;$("preview").classList.add("hidden");$("playlistItems").classList.add("hidden");msg("message","Analyzing…");try{let r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,playlist:$("playlist").checked})}),d=await r.json();if(!r.ok)throw Error(d.error);analyzedUrl=url;isPlaylist=!!d.is_playlist;playlistItems=d.items||[];$("media-title").textContent=d.title;$("media-uploader").textContent=d.uploader||"";$("media-source").textContent=d.extractor||"";if(d.thumbnail){$("thumbnail").src=d.thumbnail;$("thumbnail").classList.remove("hidden")}else $("thumbnail").classList.add("hidden");$("preview").classList.remove("hidden");if(isPlaylist){$("playlistCount").textContent=d.count+" items found. Playlist is queued as one task.";$("playlistItems").classList.remove("hidden");$("playlistList").textContent=playlistItems.slice(0,20).map((x,i)=>(i+1)+". "+x.title).join("\n")}msg("message",isPlaylist?"Playlist analyzed.":"Ready. Choose format and quality.")}catch(e){msg("message",e.message,true)}finally{$("analyze").disabled=false}};
+$("download").onclick=async()=>{if(!analyzedUrl)return;let r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:analyzedUrl,kind:$("format").value,quality:$("quality").value,playlist:isPlaylist,title:$("media-title").textContent})}),d=await r.json();if(!r.ok)return msg("message",d.error,true);msg("message","Added to queue.");$("download").disabled=true;loadQueue();document.querySelector('[data-tab="queueTab"]').click()};
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadQueue(){let r=await fetch("/api/queue"),d=await r.json(),items=d.items||[];$("queueCount").textContent=items.filter(x=>["queued","downloading","processing"].includes(x.status)).length;$("queueList").innerHTML=items.length?items.map(x=>'<div class="entry"><div class="entrytop"><strong>'+esc(x.title)+'</strong><span>'+esc(x.status)+'</span></div><p class="muted">'+esc(x.message||"")+' · '+esc(x.kind||"")+'</p><div class="progress"><span style="width:'+Math.min(100,Number(x.progress)||0)+'%"></span></div>'+(x.files||[]).map(f=>'<a href="/api/file/'+encodeURIComponent(f.filename)+'">'+esc(f.filename)+'</a>').join(" · ")+'</div>').join(""):'<p class="muted">No downloads yet.</p>'}
+async function loadHistory(){let r=await fetch("/api/history"),d=await r.json();$("historyList").innerHTML=d.items.length?d.items.map(x=>'<div class="entry"><strong>'+esc(x.title)+'</strong><p class="muted">'+esc(x.kind)+' · '+new Date(x.created_at).toLocaleString()+'</p><a href="/api/file/'+encodeURIComponent(x.filename)+'">Download file</a> <button class="textbutton" data-edit="'+esc(x.filename)+'">Edit metadata</button></div>').join(""):'<p class="muted">No completed downloads yet.</p>';document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{document.querySelector('[data-tab="downloadTab"]').click();$("metadataFile").value=b.dataset.edit;loadMetaOptions()});loadMetaOptions()}
+async function loadMetaOptions(){let r=await fetch("/api/history"),d=await r.json(),sel=$("metadataFile"),old=sel.value;sel.innerHTML='<option value="">Choose a file…</option>'+d.items.filter(x=>x.kind==="mp3").map(x=>'<option value="'+esc(x.filename)+'">'+esc(x.title)+'</option>').join("");if(old)sel.value=old}
+$("refreshQueue").onclick=loadQueue;$("refreshHistory").onclick=loadHistory;
+$("saveMeta").onclick=async()=>{let file=$("metadataFile").value;if(!file)return msg("metaMessage","Choose an MP3 file first.",true);let cover=$("cover").files[0],cover_data=null;if(cover)cover_data=await new Promise((resolve,reject)=>{let rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(cover)});let r=await fetch("/api/metadata",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:file,title:$("metaTitle").value,artist:$("metaArtist").value,album:$("metaAlbum").value,year:$("metaYear").value,cover_data})}),d=await r.json();msg("metaMessage",r.ok?"Metadata saved to MP3.":d.error,!r.ok)};
+$("metadataFile").onchange=()=>{$("metaTitle").value=$("metadataFile").value.replace(/\.[^.]+$/,"")};
+async function loadSettings(){let r=await fetch("/api/settings"),s=await r.json();$("defaultFormat").value=s.default_format;$("defaultQuality").value=s.default_quality;$("defaultPlaylist").checked=s.playlist_mode;$("format").value=s.default_format;$("quality").value=s.default_quality;$("playlist").checked=s.playlist_mode;$("quality-wrap").classList.toggle("hidden",s.default_format!=="mp4")}
+$("saveSettings").onclick=async()=>{let r=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({default_format:$("defaultFormat").value,default_quality:$("defaultQuality").value,playlist_mode:$("defaultPlaylist").checked})});msg("settingsMessage",r.ok?"Settings saved.":"Could not save settings.",!r.ok)};
+async function checkUpdates(){msg("updateMessage","Checking GitHub…");try{let r=await fetch("/api/version"),d=await r.json();if(d.update_available){$("updateNotice").textContent="Update available: "+d.latest;$("updateNotice").classList.remove("hidden");msg("updateMessage","Update available. Run run.bat and accept the update prompt.")}else msg("updateMessage",d.latest?"You are up to date (v"+d.current+").":"Current version: v"+d.current)}catch(e){msg("updateMessage","Could not check for updates.")}}
+$("checkUpdates").onclick=checkUpdates;loadSettings();loadMetaOptions();loadQueue();checkUpdates();setInterval(loadQueue,2500);

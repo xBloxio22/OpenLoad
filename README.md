@@ -1,36 +1,36 @@
 # OpenLoad
 
-OpenLoad is a self-hosted media utility beta. It can analyze supported media URLs and process content that you own, have permission to download, or are otherwise legally allowed to save. Respect the source platform's terms, copyright, and access controls. It does not attempt to bypass DRM, paywalls, private content restrictions, or authentication.
+OpenLoad is a self-hosted media utility. Use it only for media you own, have permission to download, or are otherwise legally allowed to save. It does not bypass DRM, paywalls, private-content restrictions, or authentication.
+
+## Features in 0.2.0
+
+- MP3 audio and MP4 video processing through yt-dlp and FFmpeg.
+- MP3 metadata editor for title, artist, album, year, and embedded cover art.
+- Download queue with progress, status, and completion links.
+- Persistent download history and settings stored locally in data/.
+- Playlist analysis and playlist downloads for authorized content.
+- Version display and GitHub update notifications; install updates through run.bat.
 
 ## Requirements
 
-- Windows 10/11
-- Python 3.11 or newer (during setup, enable **Add Python to PATH**)
-- Git for Windows (for GitHub-based updates)
-- FFmpeg available on PATH (required for MP3 extraction, merging, and metadata processing)
+- Windows 10/11, Python 3.11+, Git for Windows.
+- FFmpeg and FFprobe available on PATH.
 
 ## Run
 
-1. Extract/clone the project into a normal writable folder, e.g. `C:\OpenLoad`.
+1. Clone this repository into a writable folder such as C:\OpenLoad.
 2. Install Python and FFmpeg.
-3. Open `run.bat`.
-4. On first run, it creates `.venv` and installs Python packages.
-5. Open `http://127.0.0.1:8000`.
+3. Run run.bat; it creates .venv and installs dependencies on first launch.
+4. Open http://127.0.0.1:8000. Other devices on your trusted home network can use http://YOUR-PC-IP:8000.
 
-For other devices on your home Wi-Fi, use `http://YOUR-PC-IP:8000`. Find the address using `ipconfig`. Allow Python/OpenLoad through Windows Defender Firewall on **Private networks only**.
+## Metadata editor
 
-## GitHub setup
+The editor writes ID3 tags and embedded cover art to MP3 files. It does not edit MP4 metadata. Select a completed MP3 from History or the Metadata Editor, enter the desired fields, optionally select a JPG/PNG/WebP cover image, and save.
 
-Clone this repository, then run `run.bat`. The launcher can check for updates, create a timestamped backup, protect local edits, and fast-forward pull updates. `updater.bat` runs the update process manually.
+## Playlist support
 
-## Folder permissions
+Playlist mode is intended for playlists whose contents you are authorized to save. A playlist is queued as one task; individual per-track progress is not yet separated.
 
-Use a folder under your user profile or `C:\OpenLoad`, not `Program Files` or the Windows folder. Right-click the folder > Properties > Security > Edit, select your Windows account, and allow **Modify** and **Write**. Do not grant `Everyone` Full Control. The downloads folder is intentionally ignored by Git.
+## Local data and security
 
-## Important beta security notes
-
-- The development server is bound to `0.0.0.0` for LAN testing. Keep it on a trusted private network.
-- Do not port-forward port 8000 or expose the Flask development server directly to the public internet.
-- A public GitHub repository publishes your source code, not your running website. Never commit passwords, tokens, cookies, personal downloads, or private configuration.
-- For public hosting later, use a production WSGI server, authentication, rate limits, HTTPS, storage limits, and a proper deployment review.
-- Use the tool only for content you are authorized to download. Platform restrictions and terms still apply.
+History/settings are stored in data/ and downloaded media in downloads/; both are excluded from Git. Keep the app on a trusted private network. Do not port-forward port 8000 or expose Flask's development server to the public internet. Public deployment requires a production WSGI server, authentication, rate limits, HTTPS, storage limits, and a security review.

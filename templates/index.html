@@ -1,53 +1,11 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121212">
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><title>OpenLoad</title>
-  <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">O</span> OpenLoad</a>
-    <span class="beta">BETA</span>
-  </header>
-  <main>
-    <section class="intro">
-      <p class="eyebrow">YOUR MEDIA WORKSPACE</p>
-      <h1>Keep the media<br>you have permission to save.</h1>
-      <p class="subheading">A clean place to prepare audio and video files, with useful metadata built in.</p>
-    </section>
-    <section class="workspace">
-      <label for="url">MEDIA URL</label>
-      <div class="url-row">
-        <input id="url" type="url" placeholder="Paste a supported media URL" autocomplete="url">
-        <button id="analyze" class="primary">Analyze</button>
-      </div>
-      <p id="message" class="message" aria-live="polite">Use only content you own or are authorized to download.</p>
-      <div id="preview" class="preview hidden">
-        <img id="thumbnail" alt="" src="">
-        <div class="media-info">
-          <h2 id="media-title">—</h2>
-          <p id="media-uploader">—</p>
-          <p id="media-source" class="muted"></p>
-        </div>
-      </div>
-      <div class="options">
-        <div class="format-block">
-          <label for="format">FORMAT</label>
-          <select id="format"><option value="mp3">MP3 · Audio</option><option value="mp4">MP4 · Video</option></select>
-        </div>
-        <div class="format-block" id="quality-wrap">
-          <label for="quality">VIDEO QUALITY</label>
-          <select id="quality"><option value="best">Best available</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option><option value="360">Up to 360p</option></select>
-        </div>
-      </div>
-      <button id="download" class="download" disabled>Prepare download</button>
-      <div id="result" class="result hidden"></div>
-    </section>
-    <footer><span>OpenLoad · Self-hosted beta</span><span>Use responsibly · Respect copyright and platform terms</span></footer>
-  </main>
-  <script src="/static/app.js"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><title>OpenLoad</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">O</span> OpenLoad</a><span class="beta">BETA <span>v{{version}}</span></span><span id="updateNotice" class="update hidden"></span></header>
+<main><section class="intro"><p class="eyebrow">YOUR MEDIA WORKSPACE</p><h1>Keep the media<br>you have permission to save.</h1><p class="subheading">Prepare audio and video, organize downloads and edit your music metadata.</p></section>
+<nav class="tabs"><button class="tab active" data-tab="downloadTab">Download</button><button class="tab" data-tab="queueTab">Queue <span id="queueCount">0</span></button><button class="tab" data-tab="historyTab">History</button><button class="tab" data-tab="settingsTab">Settings</button></nav>
+<section id="downloadTab" class="tabpage active"><div class="workspace"><label for="url">MEDIA URL</label><div class="url-row"><input id="url" type="url" placeholder="Paste a supported media URL"><button id="analyze" class="primary">Analyze</button></div><p id="message" class="message" aria-live="polite">Only save content you own or are authorized to download.</p><div id="preview" class="preview hidden"><img id="thumbnail" alt=""><div class="media-info"><h2 id="media-title">—</h2><p id="media-uploader">—</p><p id="media-source" class="muted"></p></div></div><div class="options"><div><label>FORMAT</label><select id="format"><option value="mp3">MP3 · Audio</option><option value="mp4">MP4 · Video</option></select></div><div id="quality-wrap"><label>VIDEO QUALITY</label><select id="quality"><option value="best">Best available</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option><option value="360">Up to 360p</option></select></div></div><label class="check"><input type="checkbox" id="playlist"> Download playlist (only authorized playlists)</label><button id="download" class="download" disabled>Add to queue</button><div id="result" class="result hidden"></div></div>
+<div id="playlistItems" class="workspace hidden"><h2>Playlist contents</h2><p class="muted" id="playlistCount"></p><div id="playlistList"></div></div>
+<div class="workspace metadata"><h2>Metadata editor</h2><p class="muted">Edit tags and embedded cover art for downloaded MP3 files.</p><label>DOWNLOADED MP3</label><select id="metadataFile"><option value="">Choose a file…</option></select><div class="options"><div><label>TITLE</label><input id="metaTitle" placeholder="Track title"></div><div><label>ARTIST</label><input id="metaArtist" placeholder="Artist"></div><div><label>ALBUM</label><input id="metaAlbum" placeholder="Album"></div><div><label>YEAR</label><input id="metaYear" placeholder="2026"></div></div><label>COVER ART</label><input id="cover" type="file" accept="image/jpeg,image/png,image/webp"><button id="saveMeta" class="secondary">Save metadata</button><p id="metaMessage" class="message"></p></div></section>
+<section id="queueTab" class="tabpage"><div class="workspace"><div class="sectionhead"><h2>Download queue</h2><button id="refreshQueue" class="secondary">Refresh</button></div><div id="queueList" class="list"><p class="muted">No downloads yet.</p></div></div></section>
+<section id="historyTab" class="tabpage"><div class="workspace"><div class="sectionhead"><h2>Download history</h2><button id="refreshHistory" class="secondary">Refresh</button></div><div id="historyList" class="list"><p class="muted">No completed downloads yet.</p></div></div></section>
+<section id="settingsTab" class="tabpage"><div class="workspace"><h2>Settings</h2><label>DEFAULT FORMAT</label><select id="defaultFormat"><option value="mp3">MP3 · Audio</option><option value="mp4">MP4 · Video</option></select><label>DEFAULT VIDEO QUALITY</label><select id="defaultQuality"><option value="best">Best available</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select><label class="check"><input type="checkbox" id="defaultPlaylist"> Enable playlist mode by default</label><button id="saveSettings" class="secondary">Save settings</button><p id="settingsMessage" class="message"></p><div class="divider"></div><h2>Updates</h2><p class="muted">Check the GitHub repository for a newer version. Install updates using the launcher.</p><button id="checkUpdates" class="secondary">Check for updates</button><p id="updateMessage" class="message"></p><p class="muted">OpenLoad {{version}} · Self-hosted beta</p></div></section>
+<footer><span>OpenLoad · Self-hosted beta</span><span>Respect copyright and platform terms</span></footer></main><script src="/static/app.js"></script></body></html>
